@@ -31,8 +31,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.RocketLaunch
@@ -542,7 +542,7 @@ private fun WizardSelectableRow(
         }
         if (selected) {
             Spacer(modifier = Modifier.width(8.dp))
-            Icon(Icons.Rounded.AddToHomeScreen, contentDescription = null, tint = Color(0xFFF97316), modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFFF97316), modifier = Modifier.size(20.dp))
         }
     }
 }

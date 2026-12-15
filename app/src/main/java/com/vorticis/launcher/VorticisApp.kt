@@ -6,6 +6,7 @@ import com.vorticis.launcher.data.db.LauncherDatabase
 import com.vorticis.launcher.data.iconpack.IconPackManager
 import com.vorticis.launcher.data.prefs.LauncherPreferencesRepository
 import com.vorticis.launcher.data.repository.AppRepository
+import com.vorticis.launcher.update.AppUpdateManager
 import com.vorticis.launcher.wallpaper.WallpaperController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ class VorticisApp : Application() {
     val preferencesRepository by lazy { LauncherPreferencesRepository(this) }
     val iconPackManager by lazy { IconPackManager(this) }
     val wallpaperController by lazy { WallpaperController(this) }
+    val updateManager by lazy { AppUpdateManager(this, applicationScope) }
 
     val appRepository by lazy {
         AppRepository(

@@ -167,4 +167,13 @@ class LauncherModelsAndSortingTest {
         assertEquals("Música", decoded.appOverrides.single().customLabel)
         assertEquals("EQUALIZER_BARS", decoded.appOverrides.single().animatedEffectName)
     }
+
+    @Test
+    fun `in-app updater compares semantic release versions accurately`() {
+        assertTrue(com.vorticis.launcher.update.AppUpdateManager.isRemoteVersionNewer("1.1.0", "v1.2.0"))
+        assertTrue(com.vorticis.launcher.update.AppUpdateManager.isRemoteVersionNewer("1.2.0", "v1.2.1"))
+        assertTrue(com.vorticis.launcher.update.AppUpdateManager.isRemoteVersionNewer("1.2.0", "V2.0.0"))
+        assertFalse(com.vorticis.launcher.update.AppUpdateManager.isRemoteVersionNewer("1.2.0", "v1.2.0"))
+        assertFalse(com.vorticis.launcher.update.AppUpdateManager.isRemoteVersionNewer("1.2.0", "v1.1.9"))
+    }
 }
