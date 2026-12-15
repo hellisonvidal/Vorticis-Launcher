@@ -6,14 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val VorticisDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF38E8FF),
-    onPrimary = Color(0xFF041322),
-    primaryContainer = Color(0xFF0E4A7B),
-    onPrimaryContainer = Color(0xFFD7F8FF),
-    secondary = Color(0xFFA78BFA),
-    onSecondary = Color(0xFF1A0E36),
-    secondaryContainer = Color(0xFF312E81),
-    onSecondaryContainer = Color(0xFFEDE9FE),
+    primary = Color(0xFF3B82F6),            // Azul Vorticis
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF1D4ED8),   // Azul Royal Vorticis
+    onPrimaryContainer = Color(0xFFDBEAFE),
+    secondary = Color(0xFFF97316),          // Laranja Vorticis
+    onSecondary = Color(0xFF270E02),
+    secondaryContainer = Color(0xFF9A3412),
+    onSecondaryContainer = Color(0xFFFFEDD5),
     background = Color.Transparent,
     surface = Color(0xFF0F172A),
     onSurface = Color(0xFFF8FAFC),

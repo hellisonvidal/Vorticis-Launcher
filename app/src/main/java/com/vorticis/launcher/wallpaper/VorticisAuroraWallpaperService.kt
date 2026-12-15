@@ -183,7 +183,7 @@ class VorticisAuroraWallpaperService : WallpaperService() {
             // Fundo AMOLED escuro
             canvas.drawRect(0f, 0f, widthPx, heightPx, bgPaint)
 
-            // Orbe luminoso Ciano Vorticis
+            // Orbe luminoso Azul Royal Vorticis
             val orb1X = widthPx * 0.32f + cos(t * 0.45f) * widthPx * 0.18f - parallaxShift
             val orb1Y = heightPx * 0.28f + sin(t * 0.35f) * heightPx * 0.08f
             val orb1Radius = widthPx * 0.62f
@@ -192,8 +192,8 @@ class VorticisAuroraWallpaperService : WallpaperService() {
                 orb1Y,
                 orb1Radius,
                 intArrayOf(
-                    Color.argb(92, 34, 211, 238),
-                    Color.argb(36, 14, 116, 144),
+                    Color.argb(96, 29, 78, 216),
+                    Color.argb(38, 18, 53, 122),
                     Color.TRANSPARENT
                 ),
                 floatArrayOf(0f, 0.55f, 1f),
@@ -201,7 +201,7 @@ class VorticisAuroraWallpaperService : WallpaperService() {
             )
             canvas.drawCircle(orb1X, orb1Y, orb1Radius, orbPaint)
 
-            // Orbe luminoso Violeta Galáxia
+            // Orbe luminoso Laranja Vorticis
             val orb2X = widthPx * 0.72f + sin(t * 0.38f) * widthPx * 0.16f - parallaxShift * 0.7f
             val orb2Y = heightPx * 0.62f + cos(t * 0.30f) * heightPx * 0.10f
             val orb2Radius = widthPx * 0.68f
@@ -210,8 +210,8 @@ class VorticisAuroraWallpaperService : WallpaperService() {
                 orb2Y,
                 orb2Radius,
                 intArrayOf(
-                    Color.argb(88, 124, 58, 237),
-                    Color.argb(30, 67, 56, 202),
+                    Color.argb(90, 249, 115, 22),
+                    Color.argb(32, 194, 65, 12),
                     Color.TRANSPARENT
                 ),
                 floatArrayOf(0f, 0.55f, 1f),
@@ -219,16 +219,16 @@ class VorticisAuroraWallpaperService : WallpaperService() {
             )
             canvas.drawCircle(orb2X, orb2Y, orb2Radius, orbPaint)
 
-            // Ondas fluidas harmônicas
+            // Ondas fluidas harmônicas em Azul & Laranja
             for (layer in 0 until 3) {
                 wavePath.reset()
                 val baseY = heightPx * (0.36f + layer * 0.14f)
                 val amp = heightPx * (0.035f + layer * 0.012f)
                 val phase = t * (0.8f + layer * 0.25f) + layer * 1.3f
                 wavePaint.color = when (layer) {
-                    0 -> Color.argb(72, 56, 232, 255)
-                    1 -> Color.argb(58, 167, 139, 250)
-                    else -> Color.argb(46, 59, 130, 246)
+                    0 -> Color.argb(78, 59, 130, 246)
+                    1 -> Color.argb(70, 249, 115, 22)
+                    else -> Color.argb(52, 29, 78, 216)
                 }
 
                 val steps = 24
@@ -243,7 +243,7 @@ class VorticisAuroraWallpaperService : WallpaperService() {
                 canvas.drawPath(wavePath, wavePaint)
             }
 
-            // Ondas de toque interativas
+            // Ondas de toque interativas em Laranja & Azul
             synchronized(ripples) {
                 val iterator = ripples.iterator()
                 while (iterator.hasNext()) {
@@ -252,9 +252,9 @@ class VorticisAuroraWallpaperService : WallpaperService() {
                     if (age >= 1f) {
                         iterator.remove()
                     } else {
-                        val alpha = ((1f - age) * 150f).toInt().coerceIn(0, 255)
+                        val alpha = ((1f - age) * 160f).toInt().coerceIn(0, 255)
                         val radius = 24f + age * (widthPx * 0.35f)
-                        ripplePaint.color = Color.argb(alpha, 56, 232, 255)
+                        ripplePaint.color = Color.argb(alpha, 249, 115, 22)
                         canvas.drawCircle(ripple.x, ripple.y, radius, ripplePaint)
                     }
                 }

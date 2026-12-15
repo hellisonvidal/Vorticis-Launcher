@@ -1,6 +1,10 @@
+<p align="center">
+  <img src="docs/vorticis-launcher-icon-512.png" alt="Vorticis Launcher Icon" width="144" />
+</p>
+
 # Vorticis Launcher
 
-Launcher nativo para **Android** desenvolvido em **Kotlin + Jetpack Compose**, projetado com foco inicial em **aparelhos Samsung Galaxy (One UI)** para extrair máxima velocidade, baixo consumo de RAM e fluidez em telas **120Hz Dynamic AMOLED**, combinando a ergonomia da One UI com o poder de personalização do **Nova Launcher**.
+Launcher nativo para **Android** desenvolvido em **Kotlin + Jetpack Compose**, projetado com foco inicial em **aparelhos Samsung Galaxy (One UI)** para extrair máxima velocidade, baixo consumo de RAM e fluidez em telas **120Hz Dynamic AMOLED**, combinando a identidade visual oficial da suíte **Vorticis** (em **Azul e Laranja**), a ergonomia da One UI e o poder de personalização do **Nova Launcher**.
 
 ---
 
