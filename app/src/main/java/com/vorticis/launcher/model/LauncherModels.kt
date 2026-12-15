@@ -1,15 +1,11 @@
 package com.vorticis.launcher.model
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import java.text.Collator
 import java.util.Locale
 
-/**
- * Modo principal da tela inicial:
- * - WITH_DRAWER: Tela inicial tradicional + Gaveta de Aplicativos ao deslizar para cima
- * - HOME_ONLY_ALL_APPS: Mostra todos os aplicativos e pastas diretamente na Tela Inicial (estilo Samsung One UI "Apenas tela inicial")
- */
 @Serializable
 enum class HomeDisplayMode(val titlePt: String, val subtitlePt: String) {
     WITH_DRAWER(
@@ -22,18 +18,12 @@ enum class HomeDisplayMode(val titlePt: String, val subtitlePt: String) {
     )
 }
 
-/**
- * Estilo de navegação quando "Mostrar Tudo na Tela Inicial" está ativo.
- */
 @Serializable
 enum class AllAppsScrollStyle(val titlePt: String) {
     HORIZONTAL_PAGED("Páginas Horizontais (Estilo Samsung One UI)"),
     VERTICAL_SCROLL("Grade com Rolagem Vertical Contínua")
 }
 
-/**
- * Ordem automática ou personalizada dos aplicativos e pastas.
- */
 @Serializable
 enum class SortMode(val titlePt: String) {
     ALPHABETICAL_ASC("Ordem Alfabética (A → Z)"),
@@ -43,18 +33,12 @@ enum class SortMode(val titlePt: String) {
     RECENTLY_INSTALLED("Instalados Recentemente")
 }
 
-/**
- * Exibição dos nomes dos aplicativos e pastas.
- */
 @Serializable
 enum class LabelLineMode(val titlePt: String, val maxLines: Int) {
     SINGLE_LINE("Linha Única Centralizada", 1),
     TWO_LINES_CENTERED("Duas Linhas Centralizadas", 2)
 }
 
-/**
- * Formato dos ícones inspirado na Samsung One UI e no Nova Launcher.
- */
 @Serializable
 enum class IconShapeStyle(val titlePt: String) {
     SAMSUNG_SQUIRCLE("Squircle Samsung One UI"),
@@ -64,9 +48,6 @@ enum class IconShapeStyle(val titlePt: String) {
     ORIGINAL("Formato Original do App")
 }
 
-/**
- * Efeitos de ícones animados aplicáveis individualmente por app ou globalmente.
- */
 @Serializable
 enum class AnimatedIconEffect(val titlePt: String) {
     NONE("Padrão (Dinâmico para Relógio/Calendário)"),
@@ -78,9 +59,6 @@ enum class AnimatedIconEffect(val titlePt: String) {
     CUSTOM_LOTTIE_OR_GIF("Arquivo Animado (Lottie JSON / GIF / WebP)")
 }
 
-/**
- * Estilo visual da prévia de pastas inspirado no Nova Launcher.
- */
 @Serializable
 enum class FolderPreviewStyle(val titlePt: String) {
     GRID_2X2("Grade 2×2"),
@@ -89,9 +67,6 @@ enum class FolderPreviewStyle(val titlePt: String) {
     FAN("Leque (Fan)")
 }
 
-/**
- * Estilo visual do Dock inferior.
- */
 @Serializable
 enum class DockStyle(val titlePt: String) {
     GLASS_PILL("Cápsula Translúcida (Glass)"),
@@ -99,9 +74,6 @@ enum class DockStyle(val titlePt: String) {
     TRANSPARENT("Totalmente Transparente")
 }
 
-/**
- * Ações configuráveis para gestos estilo Nova Launcher.
- */
 @Serializable
 enum class GestureAction(val titlePt: String) {
     OPEN_APP_DRAWER("Abrir Gaveta de Aplicativos"),
@@ -110,15 +82,117 @@ enum class GestureAction(val titlePt: String) {
     EXPAND_QUICK_SETTINGS("Abrir Configurações Rápidas"),
     LOCK_SCREEN("Apagar Tela (Descanso AMOLED)"),
     OPEN_LAUNCHER_SETTINGS("Configurações do Vorticis"),
-    OPEN_WALLPAPER_PICKER("Papéis de Parede & Animados"),
+    OPEN_WALLPAPER_PICKER("Galeria de Wallpapers Animados"),
     NONE("Nenhuma Ação")
 }
 
 /**
- * Configurações gerais persistidas do Vorticis Launcher.
+ * Perfil de fluidez e cadência de quadros (VSYNC).
  */
 @Serializable
+enum class RefreshRateProfile(val titlePt: String, val subtitlePt: String) {
+    OPTIMIZED_60HZ(
+        "60Hz Ultra-Fluido (VSYNC Preciso)",
+        "Curvas rápidas de 170ms sincronizadas ao VSYNC de 16.6ms sem micro-engasgos"
+    ),
+    ADAPTIVE_120HZ(
+        "120Hz Alta Taxa (Telas LTPO / ProMotion)",
+        "Solicita a taxa máxima do painel em aparelhos com 90Hz/120Hz ativados"
+    )
+}
+
+/**
+ * Temas de Papéis de Parede Animados integrados ao Vorticis Launcher.
+ */
+@Serializable
+enum class LiveWallpaperPreset(
+    val titlePt: String,
+    val subtitlePt: String,
+    val primaryHex: Long,
+    val secondaryHex: Long
+) {
+    SYSTEM_WALLPAPER(
+        "Papel de Parede do Sistema",
+        "Exibe a imagem ou Live Wallpaper configurado no Android / One UI",
+        0xFF1E293B,
+        0xFF334155
+    ),
+    AURORA_VORTICIS(
+        "Aurora Vorticis (Azul & Laranja)",
+        "Orbes luminosos e ondas harmônicas na paleta oficial Vorticis",
+        0xFF1D4ED8,
+        0xFFF97316
+    ),
+    SPIRAL_VORTEX(
+        "Espiral Vorticis",
+        "Anéis geométricos giratórios inspirados no símbolo Vorticis",
+        0xFF1E40AF,
+        0xFFFB923C
+    ),
+    STARFIELD_AMOLED(
+        "Cosmos AMOLED",
+        "Campo estelar em 3 camadas de paralaxe sobre preto puro #000000",
+        0xFF0F172A,
+        0xFF38BDF8
+    ),
+    CYBER_GRID(
+        "Horizonte Neon",
+        "Grade futurista fluida em perspectiva azul royal e laranja solar",
+        0xFF1D4ED8,
+        0xFFEA580C
+    ),
+    OCEAN_FLOW(
+        "Oceano Safira",
+        "Camadas líquidas profundas em azul marinho, cobalto e turquesa",
+        0xFF0369A1,
+        0xFF1D4ED8
+    ),
+    SOLAR_EMBERS(
+        "Brasas Solares",
+        "Partículas ascendentes quentes em laranja, âmbar e dourado sobre AMOLED",
+        0xFFC2410C,
+        0xFFFBBF24
+    )
+}
+
+@Serializable
+enum class WallpaperSpeed(val titlePt: String, val multiplier: Float) {
+    GENTLE("Suave", 0.65f),
+    NORMAL("Equilibrada (Recomendado 60Hz)", 1.0f),
+    DYNAMIC("Dinâmica", 1.45f)
+}
+
+/**
+ * Widgets internos nativos disponibilizados diretamente dentro do Vorticis Launcher.
+ */
+@Serializable
+enum class BuiltInWidgetType(val titlePt: String, val subtitlePt: String) {
+    CLOCK_BATTERY(
+        "Relógio, Data & Bateria Vorticis",
+        "Hora em destaque, data completa e nível/carregamento da bateria em tempo real"
+    ),
+    SYSTEM_QUICK_PANEL(
+        "Painel Rápido & Monitor do Sistema",
+        "Memória RAM, armazenamento livre e botões rápidos (Lanterna, Wi-Fi, Wallpapers, Ajustes)"
+    ),
+    MONTHLY_CALENDAR(
+        "Calendário Mensal Compacto",
+        "Grade mensal limpa com destaque para o dia de hoje em azul e laranja"
+    ),
+    FAVORITES_BAR(
+        "Acesso Rápido aos Mais Usados",
+        "Atalhos inteligentes para os aplicativos que você mais abre no dia a dia"
+    ),
+    QUICK_NOTE(
+        "Nota Rápida / Lembrete",
+        "Cartão editável com um toque para guardar lembretes direto na Tela Inicial"
+    )
+}
+
+@Immutable
+@Serializable
 data class LauncherPreferences(
+    val hasCompletedOnboarding: Boolean = false,
     val homeDisplayMode: HomeDisplayMode = HomeDisplayMode.HOME_ONLY_ALL_APPS,
     val allAppsScrollStyle: AllAppsScrollStyle = AllAppsScrollStyle.HORIZONTAL_PAGED,
     val sortMode: SortMode = SortMode.ALPHABETICAL_ASC,
@@ -130,10 +204,10 @@ data class LauncherPreferences(
     val homeColumns: Int = 4,
     val homeRows: Int = 5,
     val drawerColumns: Int = 4,
-    val iconScale: Float = 1.0f, // 0.75f .. 1.35f
-    val labelFontSizeSp: Float = 12f, // 10f .. 16f
+    val iconScale: Float = 1.0f,
+    val labelFontSizeSp: Float = 12f,
     val iconShapeStyle: IconShapeStyle = IconShapeStyle.SAMSUNG_SQUIRCLE,
-    val activeIconPackPackage: String = "", // "" = ícones do sistema
+    val activeIconPackPackage: String = "",
     val enableDynamicClockCalendar: Boolean = true,
     val enableAnimatedIcons: Boolean = true,
     val enableIconTouchPhysics: Boolean = true,
@@ -141,22 +215,25 @@ data class LauncherPreferences(
     val showDock: Boolean = true,
     val dockSlotCount: Int = 5,
     val dockStyle: DockStyle = DockStyle.GLASS_PILL,
-    val showHomeClockHeader: Boolean = true,
+    val showHomeClockHeader: Boolean = false,
     val showHomeSearchBar: Boolean = true,
     val desktopLocked: Boolean = false,
-    val highRefreshRate120Hz: Boolean = true,
+    val refreshRateProfile: RefreshRateProfile = RefreshRateProfile.OPTIMIZED_60HZ,
+    val highRefreshRate120Hz: Boolean = false,
+    val activeWallpaperPreset: LiveWallpaperPreset = LiveWallpaperPreset.AURORA_VORTICIS,
+    val wallpaperSpeed: WallpaperSpeed = WallpaperSpeed.NORMAL,
     val wallpaperParallax: Boolean = true,
-    val wallpaperDimAlpha: Float = 0.12f, // 0.0f .. 0.70f
+    val wallpaperDimAlpha: Float = 0.10f,
+    val enabledBuiltInWidgets: List<BuiltInWidgetType> = listOf(BuiltInWidgetType.CLOCK_BATTERY),
+    val quickNoteText: String = "Toque para editar seu lembrete rápido...",
     val swipeUpAction: GestureAction = GestureAction.OPEN_APP_DRAWER,
     val swipeDownAction: GestureAction = GestureAction.EXPAND_NOTIFICATIONS,
     val doubleTapAction: GestureAction = GestureAction.QUICK_SEARCH
 )
 
-/**
- * Representa um aplicativo instalado enriquecido com as customizações do usuário no Vorticis.
- */
+@Immutable
 data class AppItem(
-    val componentKey: String, // "packageName/activityName"
+    val componentKey: String,
     val packageName: String,
     val activityName: String,
     val originalLabel: String,
@@ -187,22 +264,20 @@ data class AppItem(
 
     companion object {
         val CLOCK_PACKAGES = setOf(
-            "com.sec.android.app.clockpackage", // Relógio Samsung One UI
-            "com.google.android.deskclock",     // Relógio Google
+            "com.sec.android.app.clockpackage",
+            "com.google.android.deskclock",
             "com.android.deskclock"
         )
 
         val CALENDAR_PACKAGES = setOf(
-            "com.samsung.android.calendar",     // Calendário Samsung One UI
-            "com.google.android.calendar",      // Google Agenda
+            "com.samsung.android.calendar",
+            "com.google.android.calendar",
             "com.android.calendar"
         )
     }
 }
 
-/**
- * Pasta de aplicativos na tela inicial.
- */
+@Immutable
 data class FolderItem(
     val id: Long,
     val name: String,
@@ -211,20 +286,20 @@ data class FolderItem(
     val apps: List<AppItem> = emptyList()
 )
 
-/**
- * Item exibido na grade da tela inicial (Aplicativo ou Pasta), permitindo ordenação unificada.
- */
+@Immutable
 sealed interface HomeGridEntry {
     val entryKey: String
     val displayTitle: String
     val sortOrder: Int
 
+    @Immutable
     data class AppEntry(val app: AppItem) : HomeGridEntry {
         override val entryKey: String get() = "app:${app.componentKey}"
         override val displayTitle: String get() = app.displayLabel
         override val sortOrder: Int get() = app.customOrder
     }
 
+    @Immutable
     data class FolderEntry(val folder: FolderItem) : HomeGridEntry {
         override val entryKey: String get() = "folder:${folder.id}"
         override val displayTitle: String get() = folder.name
@@ -232,9 +307,7 @@ sealed interface HomeGridEntry {
     }
 }
 
-/**
- * Widget Android fixado na Tela Inicial.
- */
+@Immutable
 data class WidgetEntry(
     val appWidgetId: Int,
     val providerPackage: String,
@@ -244,18 +317,13 @@ data class WidgetEntry(
     val sortOrder: Int = 0
 )
 
-/**
- * Informacoes de um Pacote de Ícones (Icon Pack) instalado no sistema.
- */
+@Immutable
 data class IconPackInfo(
     val packageName: String,
     val label: String,
     val iconBitmap: Bitmap? = null
 )
 
-/**
- * Utilitário de ordenação com suporte a acentuação do Português Brasileiro.
- */
 object LauncherSorter {
     private val ptBrCollator: Collator by lazy {
         Collator.getInstance(Locale("pt", "BR")).apply {
@@ -291,7 +359,6 @@ object LauncherSorter {
     fun sortHomeEntries(entries: List<HomeGridEntry>, mode: SortMode): List<HomeGridEntry> {
         return when (mode) {
             SortMode.ALPHABETICAL_ASC -> entries.sortedWith { a, b ->
-                // Pastas ou apps em ordem alfabética natural em PT-BR
                 val cmp = ptBrCollator.compare(a.displayTitle, b.displayTitle)
                 if (cmp != 0) cmp else a.entryKey.compareTo(b.entryKey)
             }

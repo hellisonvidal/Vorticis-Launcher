@@ -122,11 +122,18 @@ class LauncherModelsAndSortingTest {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         val payload = VorticisBackupPayload(
             preferences = LauncherPreferences(
+                hasCompletedOnboarding = true,
                 homeDisplayMode = HomeDisplayMode.HOME_ONLY_ALL_APPS,
                 allAppsScrollStyle = AllAppsScrollStyle.HORIZONTAL_PAGED,
                 labelLineMode = LabelLineMode.SINGLE_LINE,
                 homeColumns = 5,
-                highRefreshRate120Hz = true
+                refreshRateProfile = com.vorticis.launcher.model.RefreshRateProfile.OPTIMIZED_60HZ,
+                activeWallpaperPreset = com.vorticis.launcher.model.LiveWallpaperPreset.SPIRAL_VORTEX,
+                enabledBuiltInWidgets = listOf(
+                    com.vorticis.launcher.model.BuiltInWidgetType.CLOCK_BATTERY,
+                    com.vorticis.launcher.model.BuiltInWidgetType.SYSTEM_QUICK_PANEL
+                ),
+                quickNoteText = "Reunião 14h"
             ),
             folders = listOf(
                 FolderEntity(id = 7L, name = "Jogos", colorArgb = 0xFF0E4A7B, customOrder = 0)
@@ -143,8 +150,19 @@ class LauncherModelsAndSortingTest {
         val encoded = json.encodeToString(payload)
         val decoded = json.decodeFromString<VorticisBackupPayload>(encoded)
 
+        assertTrue(decoded.preferences.hasCompletedOnboarding)
         assertEquals(LabelLineMode.SINGLE_LINE, decoded.preferences.labelLineMode)
         assertEquals(5, decoded.preferences.homeColumns)
+        assertEquals(
+            com.vorticis.launcher.model.RefreshRateProfile.OPTIMIZED_60HZ,
+            decoded.preferences.refreshRateProfile
+        )
+        assertEquals(
+            com.vorticis.launcher.model.LiveWallpaperPreset.SPIRAL_VORTEX,
+            decoded.preferences.activeWallpaperPreset
+        )
+        assertEquals(2, decoded.preferences.enabledBuiltInWidgets.size)
+        assertEquals("Reunião 14h", decoded.preferences.quickNoteText)
         assertEquals("Jogos", decoded.folders.single().name)
         assertEquals("Música", decoded.appOverrides.single().customLabel)
         assertEquals("EQUALIZER_BARS", decoded.appOverrides.single().animatedEffectName)

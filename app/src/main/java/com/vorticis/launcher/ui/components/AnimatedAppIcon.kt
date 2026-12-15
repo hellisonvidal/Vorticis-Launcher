@@ -108,10 +108,10 @@ fun AnimatedAppIconTile(
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val pressScale by animateFloatAsState(
-        targetValue = if (enableTouchPhysics && isPressed) 0.86f else 1f,
+        targetValue = if (enableTouchPhysics && isPressed) 0.88f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessHigh
         ),
         label = "iconPressScale"
     )

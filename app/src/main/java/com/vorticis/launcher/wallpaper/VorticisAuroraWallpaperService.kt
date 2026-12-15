@@ -1,85 +1,74 @@
 package com.vorticis.launcher.wallpaper
 
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
+import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.SurfaceHolder
-import kotlin.math.cos
-import kotlin.math.sin
+import com.vorticis.launcher.VorticisApp
+import com.vorticis.launcher.model.LiveWallpaperPreset
+import com.vorticis.launcher.model.WallpaperSpeed
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
- * Papel de parede animado nativo (Live Wallpaper) integrado ao Vorticis Launcher:
- * - Fundo escuro AMOLED profundo para economizar bateria em telas Samsung Dynamic AMOLED 2X
- * - Ondas Aurora/Vórtice fluidas com suporte a taxa de atualização de até 120Hz
- * - Pausa 100% da renderização quando não está visível (consumo zero em segundo plano)
- * - Responde a paralaxe de páginas e toques na tela inicial
+ * Serviço nativo de Live Wallpaper sincronizado diretamente ao pulso de hardware VSYNC (Choreographer)
+ * para fluidez perfeita em telas 60Hz (16.67ms exatos por quadro, sem deriva de timer) e 120Hz.
+ * Renderiza qualquer um dos 6 temas animados escolhidos pelo usuário no Vorticis Launcher.
  */
 class VorticisAuroraWallpaperService : WallpaperService() {
 
-    private data class TouchRipple(
-        val x: Float,
-        val y: Float,
-        val createdAtMs: Long
-    )
+    override fun onCreateEngine(): Engine = VorticisVsyncEngine()
 
-    override fun onCreateEngine(): Engine = AuroraEngine()
+    private inner class VorticisVsyncEngine : Engine(), Choreographer.FrameCallback {
+        private val choreographer = Choreographer.getInstance()
+        private val renderer = VorticisWallpaperRenderer()
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private inner class AuroraEngine : Engine() {
-        private val handler = Handler(Looper.getMainLooper())
         private var visible = false
         private var widthPx = 1080f
         private var heightPx = 2400f
         private var xOffset = 0.5f
-        private var frameIntervalMs = 8L // ~120fps em telas 120Hz
 
-        private val ripples = ArrayList<TouchRipple>(8)
+        @Volatile
+        private var activePreset: LiveWallpaperPreset = LiveWallpaperPreset.AURORA_VORTICIS
 
-        private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-        }
-        private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 3.5f
-        }
-        private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 3f
-        }
-        private val wavePath = Path()
+        @Volatile
+        private var activeSpeed: WallpaperSpeed = WallpaperSpeed.NORMAL
 
-        private val drawRunner = Runnable { drawFrame() }
+        private val ripples = ArrayList<VorticisWallpaperRenderer.TouchRipple>(6)
+        private val ripplesSnapshot = ArrayList<VorticisWallpaperRenderer.TouchRipple>(6)
 
         override fun onCreate(surfaceHolder: SurfaceHolder?) {
             super.onCreate(surfaceHolder)
             setTouchEventsEnabled(true)
             setOffsetNotificationsEnabled(true)
-            val refreshRate = runCatching {
-                @Suppress("DEPRECATION")
-                val wm = getSystemService(WINDOW_SERVICE) as android.view.WindowManager
-                @Suppress("DEPRECATION")
-                wm.defaultDisplay.refreshRate
-            }.getOrDefault(60f).coerceIn(60f, 120f)
-            frameIntervalMs = (1000f / refreshRate).toLong().coerceIn(8L, 16L)
+
+            val app = applicationContext as? VorticisApp
+            if (app != null) {
+                scope.launch {
+                    app.preferencesRepository.preferencesFlow.collect { prefs ->
+                        activePreset = if (prefs.activeWallpaperPreset == LiveWallpaperPreset.SYSTEM_WALLPAPER) {
+                            LiveWallpaperPreset.AURORA_VORTICIS
+                        } else {
+                            prefs.activeWallpaperPreset
+                        }
+                        activeSpeed = prefs.wallpaperSpeed
+                    }
+                }
+            }
         }
 
         override fun onVisibilityChanged(visible: Boolean) {
             this.visible = visible
+            choreographer.removeFrameCallback(this)
             if (visible) {
-                handler.removeCallbacks(drawRunner)
-                handler.post(drawRunner)
-            } else {
-                handler.removeCallbacks(drawRunner)
+                choreographer.postFrameCallback(this)
             }
         }
 
@@ -92,25 +81,19 @@ class VorticisAuroraWallpaperService : WallpaperService() {
             super.onSurfaceChanged(holder, format, width, height)
             widthPx = width.toFloat().coerceAtLeast(1f)
             heightPx = height.toFloat().coerceAtLeast(1f)
-            bgPaint.shader = LinearGradient(
-                0f,
-                0f,
-                0f,
-                heightPx,
-                intArrayOf(
-                    Color.rgb(3, 6, 18),
-                    Color.rgb(8, 15, 38),
-                    Color.rgb(2, 4, 10)
-                ),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP
-            )
         }
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
             super.onSurfaceDestroyed(holder)
             visible = false
-            handler.removeCallbacks(drawRunner)
+            choreographer.removeFrameCallback(this)
+        }
+
+        override fun onDestroy() {
+            visible = false
+            choreographer.removeFrameCallback(this)
+            scope.cancel()
+            super.onDestroy()
         }
 
         override fun onOffsetsChanged(
@@ -145,118 +128,49 @@ class VorticisAuroraWallpaperService : WallpaperService() {
         }
 
         private fun spawnRipple(x: Float, y: Float) {
+            val nowSec = SystemClock.uptimeMillis() / 1000f
             synchronized(ripples) {
-                if (ripples.size >= 6) {
-                    ripples.removeAt(0)
-                }
-                ripples.add(TouchRipple(x, y, SystemClock.uptimeMillis()))
+                if (ripples.size >= 6) ripples.removeAt(0)
+                ripples.add(VorticisWallpaperRenderer.TouchRipple(x, y, nowSec))
             }
         }
 
-        private fun drawFrame() {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!visible) return
+            val timeSec = frameTimeNanos / 1_000_000_000f
+            drawVsyncFrame(timeSec)
+            if (visible) {
+                choreographer.postFrameCallback(this)
+            }
+        }
+
+        private fun drawVsyncFrame(timeSec: Float) {
             val holder = surfaceHolder
             var canvas: Canvas? = null
             try {
                 canvas = holder.lockHardwareCanvas() ?: holder.lockCanvas()
                 if (canvas != null) {
-                    renderAurora(canvas)
+                    synchronized(ripples) {
+                        ripples.removeAll { (timeSec - it.createdAtSec) > 0.9f }
+                        ripplesSnapshot.clear()
+                        ripplesSnapshot.addAll(ripples)
+                    }
+                    renderer.render(
+                        canvas = canvas,
+                        width = widthPx,
+                        height = heightPx,
+                        preset = activePreset,
+                        timeSec = timeSec,
+                        speedMultiplier = activeSpeed.multiplier,
+                        xOffset = xOffset,
+                        ripples = ripplesSnapshot
+                    )
                 }
             } catch (_: Throwable) {
-                // Evita crash caso a surface seja liberada durante transição
+                // Surface liberada durante transição
             } finally {
                 if (canvas != null) {
                     runCatching { holder.unlockCanvasAndPost(canvas) }
-                }
-            }
-
-            handler.removeCallbacks(drawRunner)
-            if (visible) {
-                handler.postDelayed(drawRunner, frameIntervalMs)
-            }
-        }
-
-        private fun renderAurora(canvas: Canvas) {
-            val nowMs = SystemClock.uptimeMillis()
-            val t = nowMs / 1000f
-            val parallaxShift = (xOffset - 0.5f) * widthPx * 0.35f
-
-            // Fundo AMOLED escuro
-            canvas.drawRect(0f, 0f, widthPx, heightPx, bgPaint)
-
-            // Orbe luminoso Azul Royal Vorticis
-            val orb1X = widthPx * 0.32f + cos(t * 0.45f) * widthPx * 0.18f - parallaxShift
-            val orb1Y = heightPx * 0.28f + sin(t * 0.35f) * heightPx * 0.08f
-            val orb1Radius = widthPx * 0.62f
-            orbPaint.shader = RadialGradient(
-                orb1X,
-                orb1Y,
-                orb1Radius,
-                intArrayOf(
-                    Color.argb(96, 29, 78, 216),
-                    Color.argb(38, 18, 53, 122),
-                    Color.TRANSPARENT
-                ),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(orb1X, orb1Y, orb1Radius, orbPaint)
-
-            // Orbe luminoso Laranja Vorticis
-            val orb2X = widthPx * 0.72f + sin(t * 0.38f) * widthPx * 0.16f - parallaxShift * 0.7f
-            val orb2Y = heightPx * 0.62f + cos(t * 0.30f) * heightPx * 0.10f
-            val orb2Radius = widthPx * 0.68f
-            orbPaint.shader = RadialGradient(
-                orb2X,
-                orb2Y,
-                orb2Radius,
-                intArrayOf(
-                    Color.argb(90, 249, 115, 22),
-                    Color.argb(32, 194, 65, 12),
-                    Color.TRANSPARENT
-                ),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(orb2X, orb2Y, orb2Radius, orbPaint)
-
-            // Ondas fluidas harmônicas em Azul & Laranja
-            for (layer in 0 until 3) {
-                wavePath.reset()
-                val baseY = heightPx * (0.36f + layer * 0.14f)
-                val amp = heightPx * (0.035f + layer * 0.012f)
-                val phase = t * (0.8f + layer * 0.25f) + layer * 1.3f
-                wavePaint.color = when (layer) {
-                    0 -> Color.argb(78, 59, 130, 246)
-                    1 -> Color.argb(70, 249, 115, 22)
-                    else -> Color.argb(52, 29, 78, 216)
-                }
-
-                val steps = 24
-                for (i in 0..steps) {
-                    val ratio = i.toFloat() / steps
-                    val x = ratio * widthPx
-                    val y = baseY +
-                        sin(ratio * 4.5f + phase - xOffset * 2.2f) * amp +
-                        cos(ratio * 2.3f - phase * 0.7f) * (amp * 0.45f)
-                    if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
-                }
-                canvas.drawPath(wavePath, wavePaint)
-            }
-
-            // Ondas de toque interativas em Laranja & Azul
-            synchronized(ripples) {
-                val iterator = ripples.iterator()
-                while (iterator.hasNext()) {
-                    val ripple = iterator.next()
-                    val age = (nowMs - ripple.createdAtMs) / 900f
-                    if (age >= 1f) {
-                        iterator.remove()
-                    } else {
-                        val alpha = ((1f - age) * 160f).toInt().coerceIn(0, 255)
-                        val radius = 24f + age * (widthPx * 0.35f)
-                        ripplePaint.color = Color.argb(alpha, 249, 115, 22)
-                        canvas.drawCircle(ripple.x, ripple.y, radius, ripplePaint)
-                    }
                 }
             }
         }

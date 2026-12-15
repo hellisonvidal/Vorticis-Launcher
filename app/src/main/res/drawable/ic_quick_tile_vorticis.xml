@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Anel segmentado inspirado na logo Vorticis (monocromático para o Quick Panel Samsung One UI) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,2.5 A9.5,9.5 0 0,1 20.2,7.2"
+        android:strokeWidth="2.0"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M21.2,10.5 A9.5,9.5 0 0,1 16.8,20.2"
+        android:strokeWidth="2.0"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M13.5,21.4 A9.5,9.5 0 0,1 3.8,16.8"
+        android:strokeWidth="2.0"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M2.8,13.5 A9.5,9.5 0 0,1 8.5,3.2"
+        android:strokeWidth="2.0"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Espiral/V central Vorticis -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.2,8.0 L12.0,16.5 L15.8,8.0 L13.7,8.0 L12.0,12.2 L10.3,8.0 Z" />
+</vector>

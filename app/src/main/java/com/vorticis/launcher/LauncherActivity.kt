@@ -16,12 +16,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,11 +44,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -66,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -77,8 +81,6 @@ import com.vorticis.launcher.model.FolderItem
 import com.vorticis.launcher.model.GestureAction
 import com.vorticis.launcher.model.LauncherSorter
 import com.vorticis.launcher.model.SortMode
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import com.vorticis.launcher.system.SamsungSystemHelper
 import com.vorticis.launcher.ui.LauncherViewModel
 import com.vorticis.launcher.ui.components.AppActionBottomSheet
@@ -86,10 +88,13 @@ import com.vorticis.launcher.ui.components.AppDrawerOverlay
 import com.vorticis.launcher.ui.components.ExpandedFolderModal
 import com.vorticis.launcher.ui.components.FolderEditorDialog
 import com.vorticis.launcher.ui.components.QuickSearchDialog
+import com.vorticis.launcher.ui.components.WallpaperGalleryDialog
 import com.vorticis.launcher.ui.components.WidgetPickerDialog
 import com.vorticis.launcher.ui.home.HomeScreenContent
+import com.vorticis.launcher.ui.onboarding.OnboardingWizardScreen
 import com.vorticis.launcher.ui.settings.LauncherSettingsDialog
 import com.vorticis.launcher.ui.theme.VorticisLauncherTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class LauncherActivity : ComponentActivity() {
 
@@ -105,6 +110,9 @@ class LauncherActivity : ComponentActivity() {
 
     private var pendingWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
     private var pendingWidgetProvider: AppWidgetProviderInfo? = null
+
+    // Sinalizador reativo acionado pelo botão "Config. Vorticis" nos Acessos Rápidos Samsung ou pelo Widget
+    private val externalOpenSettingsRequest = MutableStateFlow(false)
 
     private val bindWidgetLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -125,9 +133,7 @@ class LauncherActivity : ComponentActivity() {
 
     private val defaultHomeRoleLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) {
-        // Estado reavaliado automaticamente ao retornar para a Activity
-    }
+    ) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -136,12 +142,13 @@ class LauncherActivity : ComponentActivity() {
         appWidgetManager = AppWidgetManager.getInstance(applicationContext)
         appWidgetHost = AppWidgetHost(applicationContext, APP_WIDGET_HOST_ID)
 
-        // Como Launcher de Tela Inicial, o botão Voltar na raiz não deve fechar a Activity
+        checkSettingsIntent(intent)
+
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    // Consumido na raiz; modais e gaveta interceptam seu próprio BackHandler
+                    // Raiz do Launcher não encerra Activity ao pressionar Voltar
                 }
             }
         )
@@ -149,17 +156,17 @@ class LauncherActivity : ComponentActivity() {
         setContent {
             VorticisLauncherTheme {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val shouldOpenSettingsExternal by externalOpenSettingsRequest.collectAsStateWithLifecycle()
                 val view = LocalView.current
 
-                // Aplica taxa de atualização 120Hz em telas Samsung Dynamic AMOLED sempre que configurado
-                LaunchedEffect(uiState.preferences.highRefreshRate120Hz) {
-                    SamsungSystemHelper.applyHighRefreshRateMode(
+                // Aplica perfil de fluidez 60Hz VSYNC estável ou 120Hz Adaptativo
+                LaunchedEffect(uiState.preferences.refreshRateProfile) {
+                    SamsungSystemHelper.applyRefreshRateProfile(
                         activity = this@LauncherActivity,
-                        enableHighHz = uiState.preferences.highRefreshRate120Hz
+                        profile = uiState.preferences.refreshRateProfile
                     )
                 }
 
-                // Mensagens rápidas de feedback
                 LaunchedEffect(Unit) {
                     viewModel.toastEvents.collect { msg ->
                         Toast.makeText(this@LauncherActivity, msg, Toast.LENGTH_SHORT).show()
@@ -169,10 +176,18 @@ class LauncherActivity : ComponentActivity() {
                 var isDrawerOpen by remember { mutableStateOf(false) }
                 var isQuickSearchOpen by remember { mutableStateOf(false) }
                 var isSettingsOpen by remember { mutableStateOf(false) }
+                var isWallpaperGalleryOpen by remember { mutableStateOf(false) }
                 var isHomeContextSheetOpen by remember { mutableStateOf(false) }
                 var isWidgetPickerOpen by remember { mutableStateOf(false) }
                 var widgetEditMode by remember { mutableStateOf(false) }
                 var isAmoledSleepActive by remember { mutableStateOf(false) }
+
+                LaunchedEffect(shouldOpenSettingsExternal) {
+                    if (shouldOpenSettingsExternal) {
+                        isSettingsOpen = true
+                        externalOpenSettingsRequest.value = false
+                    }
+                }
 
                 LaunchedEffect(isAmoledSleepActive) {
                     SamsungSystemHelper.setAmoledSleepOverlay(
@@ -198,6 +213,41 @@ class LauncherActivity : ComponentActivity() {
                     if (uri != null) viewModel.importBackup(uri)
                 }
 
+                fun requestAddSamsungQuickTile() {
+                    SamsungSystemHelper.requestAddQuickSettingsTile(this@LauncherActivity) { msg ->
+                        Toast.makeText(this@LauncherActivity, msg, Toast.LENGTH_LONG).show()
+                    }
+                }
+
+                fun requestSetDefaultHome() {
+                    runCatching {
+                        defaultHomeRoleLauncher.launch(
+                            SamsungSystemHelper.createDefaultHomeRoleIntent(this@LauncherActivity)
+                        )
+                    }
+                }
+
+                // Aguarda leitura rápida do DataStore (evita piscar onboarding se já concluído)
+                if (!uiState.isPreferencesLoaded) {
+                    Box(modifier = Modifier.fillMaxSize())
+                    return@VorticisLauncherTheme
+                }
+
+                // Assistente de Configuração Inicial Pós-Instalação
+                if (!uiState.preferences.hasCompletedOnboarding) {
+                    OnboardingWizardScreen(
+                        preferences = uiState.preferences,
+                        isDefaultLauncher = SamsungSystemHelper.isDefaultHomeLauncher(this@LauncherActivity),
+                        onUpdatePreferences = { transform -> viewModel.updatePreferences(transform) },
+                        onRequestAddQuickTile = { requestAddSamsungQuickTile() },
+                        onRequestSetDefaultLauncher = { requestSetDefaultHome() },
+                        onFinishOnboarding = {
+                            viewModel.updatePreferences { it.copy(hasCompletedOnboarding = true) }
+                        }
+                    )
+                    return@VorticisLauncherTheme
+                }
+
                 fun performGesture(action: GestureAction) {
                     when (action) {
                         GestureAction.OPEN_APP_DRAWER -> isDrawerOpen = true
@@ -213,7 +263,7 @@ class LauncherActivity : ComponentActivity() {
                         }
                         GestureAction.OPEN_LAUNCHER_SETTINGS -> isSettingsOpen = true
                         GestureAction.OPEN_WALLPAPER_PICKER -> {
-                            vorticisApp.wallpaperController.openVorticisLiveWallpaperPreview()
+                            isWallpaperGalleryOpen = true
                         }
                         GestureAction.NONE -> Unit
                     }
@@ -224,6 +274,7 @@ class LauncherActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     HomeScreenContent(
                         homeEntries = uiState.homeEntries,
+                        visibleApps = uiState.visibleApps,
                         dockSlots = uiState.dockSlots,
                         widgets = uiState.widgets,
                         preferences = uiState.preferences,
@@ -249,28 +300,28 @@ class LauncherActivity : ComponentActivity() {
                             dockSlotPickerTarget = slotIdx
                         },
                         onOpenSearch = { isQuickSearchOpen = true },
-                        onOpenWallpaperSettings = {
-                            vorticisApp.wallpaperController.openVorticisLiveWallpaperPreview()
-                        },
+                        onOpenWallpaperGallery = { isWallpaperGalleryOpen = true },
                         onOpenLauncherSettings = { isSettingsOpen = true },
                         onBackgroundLongPress = {
                             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                             isHomeContextSheetOpen = true
                         },
-                        onSwipeUpGesture = {
-                            performGesture(uiState.preferences.swipeUpAction)
-                        },
-                        onSwipeDownGesture = {
-                            performGesture(uiState.preferences.swipeDownAction)
-                        },
-                        onDoubleTapGesture = {
-                            performGesture(uiState.preferences.doubleTapAction)
-                        },
+                        onSwipeUpGesture = { performGesture(uiState.preferences.swipeUpAction) },
+                        onSwipeDownGesture = { performGesture(uiState.preferences.swipeDownAction) },
+                        onDoubleTapGesture = { performGesture(uiState.preferences.doubleTapAction) },
                         onWallpaperParallaxChange = { token, offset, pageCount ->
                             vorticisApp.wallpaperController.updateParallaxOffset(token, offset, pageCount)
                         },
                         onWallpaperTap = { token, x, y ->
                             vorticisApp.wallpaperController.sendTapToWallpaper(token, x, y)
+                        },
+                        onRemoveBuiltInWidget = { wType ->
+                            viewModel.updatePreferences { prefs ->
+                                prefs.copy(enabledBuiltInWidgets = prefs.enabledBuiltInWidgets - wType)
+                            }
+                        },
+                        onSaveQuickNote = { newText ->
+                            viewModel.updatePreferences { it.copy(quickNoteText = newText) }
                         },
                         onResizeWidget = { id, delta -> viewModel.resizeWidget(id, delta) },
                         onRemoveWidget = { id ->
@@ -279,11 +330,17 @@ class LauncherActivity : ComponentActivity() {
                         }
                     )
 
-                    // Gaveta de Aplicativos com transição vertical suave a 120Hz
+                    // Gaveta de Aplicativos com transição rápida de 175ms afinada para 60Hz (~10 quadros limpos)
                     AnimatedVisibility(
                         visible = isDrawerOpen,
-                        enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
-                        exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
+                        enter = slideInVertically(
+                            animationSpec = tween(175, easing = FastOutSlowInEasing),
+                            initialOffsetY = { it / 3 }
+                        ) + fadeIn(tween(150)),
+                        exit = slideOutVertically(
+                            animationSpec = tween(155, easing = FastOutSlowInEasing),
+                            targetOffsetY = { it / 3 }
+                        ) + fadeOut(tween(130))
                     ) {
                         AppDrawerOverlay(
                             visibleApps = uiState.visibleApps,
@@ -306,7 +363,36 @@ class LauncherActivity : ComponentActivity() {
                     }
                 }
 
-                // Busca Rápida Universal
+                // Galeria de 6 Papéis de Parede Animados Vorticis
+                if (isWallpaperGalleryOpen) {
+                    WallpaperGalleryDialog(
+                        currentPreset = uiState.preferences.activeWallpaperPreset,
+                        currentSpeed = uiState.preferences.wallpaperSpeed,
+                        onDismiss = { isWallpaperGalleryOpen = false },
+                        onSelectPreset = { preset ->
+                            viewModel.updatePreferences { it.copy(activeWallpaperPreset = preset) }
+                        },
+                        onSelectSpeed = { spd ->
+                            viewModel.updatePreferences { it.copy(wallpaperSpeed = spd) }
+                        },
+                        onApplyToSystemLockAndHome = {
+                            isWallpaperGalleryOpen = false
+                            vorticisApp.wallpaperController.openVorticisLiveWallpaperPreview()
+                        },
+                        onOpenSystemLiveWallpapers = {
+                            isWallpaperGalleryOpen = false
+                            vorticisApp.wallpaperController.openSystemLiveWallpaperChooser()
+                        },
+                        onOpenGalleryPicker = {
+                            isWallpaperGalleryOpen = false
+                            viewModel.updatePreferences {
+                                it.copy(activeWallpaperPreset = com.vorticis.launcher.model.LiveWallpaperPreset.SYSTEM_WALLPAPER)
+                            }
+                            vorticisApp.wallpaperController.openStandardWallpaperPicker()
+                        }
+                    )
+                }
+
                 if (isQuickSearchOpen) {
                     QuickSearchDialog(
                         visibleApps = uiState.visibleApps,
@@ -318,7 +404,6 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
 
-                // Pasta Expandida
                 val activeOpenFolder = remember(openFolderId, uiState.folders) {
                     openFolderId?.let { id -> uiState.folders.firstOrNull { it.id == id } }
                 }
@@ -342,7 +427,6 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
 
-                // Editor / Criador de Pasta
                 val activeFolderRequest = folderEditorTarget
                 if (activeFolderRequest != null) {
                     FolderEditorDialog(
@@ -362,7 +446,6 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
 
-                // Painel de Toque Longo no Aplicativo (Renomear, 1 ou 2 linhas, Ícone Animado, Pasta, Dock, Ocultar)
                 val targetApp = selectedAppForAction
                 if (targetApp != null) {
                     AppActionBottomSheet(
@@ -415,18 +498,17 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
 
-                // Menu Rápido de Toque Longo no Fundo da Tela Inicial (Estilo Samsung One UI / Nova)
                 if (isHomeContextSheetOpen) {
                     HomeQuickMenuBottomSheet(
                         isDesktopLocked = uiState.preferences.desktopLocked,
                         onDismiss = { isHomeContextSheetOpen = false },
-                        onOpenAuroraWallpaper = {
+                        onOpenWallpaperGallery = {
                             isHomeContextSheetOpen = false
-                            vorticisApp.wallpaperController.openVorticisLiveWallpaperPreview()
+                            isWallpaperGalleryOpen = true
                         },
-                        onOpenLiveWallpaperChooser = {
+                        onAddQuickPanelTile = {
                             isHomeContextSheetOpen = false
-                            vorticisApp.wallpaperController.openSystemLiveWallpaperChooser()
+                            requestAddSamsungQuickTile()
                         },
                         onCreateFolder = {
                             isHomeContextSheetOpen = false
@@ -452,7 +534,6 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
 
-                // Seletor rápido para preencher um slot vazio do Dock
                 if (dockSlotPickerTarget >= 0) {
                     DockAppPickerDialog(
                         slotIndex = dockSlotPickerTarget,
@@ -465,10 +546,22 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
 
-                // Seletor de Widgets
+                // Central de Widgets (Aba Widgets Vorticis Integrados + Aba Widgets Android)
                 if (isWidgetPickerOpen) {
                     WidgetPickerDialog(
                         appWidgetManager = appWidgetManager,
+                        enabledBuiltInWidgets = uiState.preferences.enabledBuiltInWidgets,
+                        onToggleBuiltInWidget = { wType, enable ->
+                            viewModel.updatePreferences { prefs ->
+                                val next = prefs.enabledBuiltInWidgets.toMutableList()
+                                if (enable) {
+                                    if (!next.contains(wType)) next.add(wType)
+                                } else {
+                                    next.remove(wType)
+                                }
+                                prefs.copy(enabledBuiltInWidgets = next)
+                            }
+                        },
                         onDismiss = { isWidgetPickerOpen = false },
                         onSelectProvider = { providerInfo ->
                             requestBindAppWidget(providerInfo)
@@ -476,7 +569,6 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
 
-                // Central Completa de Configurações do Vorticis Launcher
                 if (isSettingsOpen) {
                     LauncherSettingsDialog(
                         preferences = uiState.preferences,
@@ -487,16 +579,12 @@ class LauncherActivity : ComponentActivity() {
                         activeLiveWallpaperLabel = vorticisApp.wallpaperController.activeLiveWallpaperLabel,
                         onDismiss = { isSettingsOpen = false },
                         onUpdatePreferences = { transform -> viewModel.updatePreferences(transform) },
-                        onRequestSetDefaultLauncher = {
-                            runCatching {
-                                defaultHomeRoleLauncher.launch(
-                                    SamsungSystemHelper.createDefaultHomeRoleIntent(this@LauncherActivity)
-                                )
-                            }
+                        onRequestSetDefaultLauncher = { requestSetDefaultHome() },
+                        onRequestAddQuickSettingsTile = { requestAddSamsungQuickTile() },
+                        onReopenOnboardingWizard = {
+                            viewModel.updatePreferences { it.copy(hasCompletedOnboarding = false) }
                         },
-                        onOpenVorticisLiveWallpaper = {
-                            vorticisApp.wallpaperController.openVorticisLiveWallpaperPreview()
-                        },
+                        onOpenWallpaperGallery = { isWallpaperGalleryOpen = true },
                         onOpenSystemLiveWallpaperPicker = {
                             vorticisApp.wallpaperController.openSystemLiveWallpaperChooser()
                         },
@@ -506,18 +594,12 @@ class LauncherActivity : ComponentActivity() {
                         onOpenCreateFolder = {
                             folderEditorTarget = FolderEditorRequest(existingFolder = null)
                         },
-                        onOpenAddWidget = {
-                            isWidgetPickerOpen = true
-                        },
-                        onToggleWidgetEditMode = {
-                            widgetEditMode = !widgetEditMode
-                        },
+                        onOpenAddWidget = { isWidgetPickerOpen = true },
+                        onToggleWidgetEditMode = { widgetEditMode = !widgetEditMode },
                         onUnhideApp = { appItem ->
                             viewModel.setAppHidden(appItem.componentKey, false)
                         },
-                        onLaunchHiddenApp = { appItem ->
-                            viewModel.launchApp(appItem)
-                        },
+                        onLaunchHiddenApp = { appItem -> viewModel.launchApp(appItem) },
                         onExportBackupClick = {
                             exportBackupLauncher.launch("vorticis-launcher-backup.json")
                         },
@@ -527,7 +609,6 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
 
-                // Sobreposição Descanso AMOLED 100% Preto Puro (#000000) — desperta com toque duplo
                 if (isAmoledSleepActive) {
                     Box(
                         modifier = Modifier
@@ -542,6 +623,23 @@ class LauncherActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        checkSettingsIntent(intent)
+    }
+
+    private fun checkSettingsIntent(intent: Intent?) {
+        if (intent == null) return
+        val wantsSettings = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) ||
+            intent.action == ACTION_OPEN_VORTICIS_SETTINGS ||
+            intent.action == "android.service.quicksettings.action.QS_TILE_PREFERENCES"
+        if (wantsSettings) {
+            externalOpenSettingsRequest.value = true
+            intent.removeExtra(EXTRA_OPEN_SETTINGS)
         }
     }
 
@@ -594,6 +692,8 @@ class LauncherActivity : ComponentActivity() {
 
     companion object {
         private const val APP_WIDGET_HOST_ID = 2048
+        const val EXTRA_OPEN_SETTINGS = "com.vorticis.launcher.EXTRA_OPEN_SETTINGS"
+        const val ACTION_OPEN_VORTICIS_SETTINGS = "com.vorticis.launcher.ACTION_OPEN_SETTINGS"
     }
 }
 
@@ -607,8 +707,8 @@ private data class FolderEditorRequest(
 private fun HomeQuickMenuBottomSheet(
     isDesktopLocked: Boolean,
     onDismiss: () -> Unit,
-    onOpenAuroraWallpaper: () -> Unit,
-    onOpenLiveWallpaperChooser: () -> Unit,
+    onOpenWallpaperGallery: () -> Unit,
+    onAddQuickPanelTile: () -> Unit,
     onCreateFolder: () -> Unit,
     onAddWidget: () -> Unit,
     onOpenQuickSearch: () -> Unit,
@@ -637,19 +737,19 @@ private fun HomeQuickMenuBottomSheet(
 
             QuickMenuRow(
                 icon = Icons.Rounded.AutoAwesome,
-                title = "Papel de Parede Animado Vorticis Aurora (120Hz)",
-                subtitle = "Aplicar fundo AMOLED fluido com resposta ao toque",
-                tint = Color(0xFF38E8FF),
-                onClick = onOpenAuroraWallpaper
-            )
-            QuickMenuRow(
-                icon = Icons.Rounded.Wallpaper,
-                title = "Escolher Outros Papéis de Parede & Animados",
-                subtitle = "Abrir seletor de Live Wallpapers da Samsung / Android",
-                tint = Color(0xFFA78BFA),
-                onClick = onOpenLiveWallpaperChooser
+                title = "Galeria de Wallpapers Animados (6 Temas)",
+                subtitle = "Aurora, Espiral Vorticis, Cosmos AMOLED, Neon, Oceano e Brasas",
+                tint = Color(0xFFF97316),
+                onClick = onOpenWallpaperGallery
             )
             if (!isDesktopLocked) {
+                QuickMenuRow(
+                    icon = Icons.Rounded.Widgets,
+                    title = "Widgets Vorticis & Sistema",
+                    subtitle = "Ativar widgets integrados (Relógio, Bateria, RAM, Calendário, Notas)",
+                    tint = Color(0xFF3B82F6),
+                    onClick = onAddWidget
+                )
                 QuickMenuRow(
                     icon = Icons.Rounded.CreateNewFolder,
                     title = "Criar Nova Pasta",
@@ -657,19 +757,19 @@ private fun HomeQuickMenuBottomSheet(
                     tint = Color(0xFF34D399),
                     onClick = onCreateFolder
                 )
-                QuickMenuRow(
-                    icon = Icons.Rounded.Widgets,
-                    title = "Adicionar Widget",
-                    subtitle = "Fixar widgets do sistema na Tela Inicial",
-                    tint = Color(0xFFFBBF24),
-                    onClick = onAddWidget
-                )
             }
+            QuickMenuRow(
+                icon = Icons.Rounded.DashboardCustomize,
+                title = "Botão nos Acessos Rápidos Samsung",
+                subtitle = "Adicionar \"Config. Vorticis\" na área expansível da One UI",
+                tint = Color(0xFF60A5FA),
+                onClick = onAddQuickPanelTile
+            )
             QuickMenuRow(
                 icon = Icons.Rounded.Search,
                 title = "Busca Rápida Universal",
                 subtitle = "Pesquisar aplicativos ou na web",
-                tint = Color(0xFF38E8FF),
+                tint = Color(0xFFF97316),
                 onClick = onOpenQuickSearch
             )
             QuickMenuRow(
@@ -683,7 +783,7 @@ private fun HomeQuickMenuBottomSheet(
             QuickMenuRow(
                 icon = Icons.Rounded.Tune,
                 title = "Configurações do Vorticis",
-                subtitle = "Modo Gaveta/Tela Inicial, 1 ou 2 linhas, grade, gestos e backup",
+                subtitle = "Modo Gaveta/Tela Inicial, 60Hz VSYNC, 1 ou 2 linhas, gestos e backup",
                 tint = Color.White,
                 onClick = onOpenSettings
             )

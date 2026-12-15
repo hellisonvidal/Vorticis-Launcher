@@ -36,6 +36,7 @@ data class LauncherUiState(
     val dockSlots: List<AppItem?> = List(5) { null },
     val widgets: List<WidgetEntry> = emptyList(),
     val installedIconPacks: List<IconPackInfo> = emptyList(),
+    val isPreferencesLoaded: Boolean = false,
     val isLoading: Boolean = true
 )
 
@@ -106,6 +107,7 @@ class LauncherViewModel(private val app: VorticisApp) : ViewModel() {
             dockSlots = dockSlots,
             widgets = widgets,
             installedIconPacks = iconPacks,
+            isPreferencesLoaded = true,
             isLoading = allApps.isEmpty()
         )
     }.stateIn(

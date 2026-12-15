@@ -10,8 +10,12 @@ Launcher nativo para **Android** desenvolvido em **Kotlin + Jetpack Compose**, p
 
 ## Principais Recursos
 
-### 1. Foco em Velocidade & Fluidez Samsung (120Hz)
-- **Modo 120Hz ProMotion / LTPO**: solicita automaticamente ao compositor do Android/One UI o modo de tela com a maior taxa de atualização disponível na resolução nativa.
+### 0. Assistente de Configuração Inicial & Botão no Painel Rápido Samsung (v1.1.0)
+- **Configuração Inicial Pós-Instalação**: assistente visual em 4 etapas exibido na primeira abertura para configurar modo de tela, grade, nomes (1 ou 2 linhas), perfil de fluidez **60Hz VSYNC**, papel de parede animado e widgets antes de iniciar.
+- **Botão "Config. Vorticis" nos Acessos Rápidos Samsung**: `TileService` oficial para a área expansível (Quick Panel) da Samsung One UI — adicione com 1 toque para abrir os ajustes da launcher de qualquer tela.
+
+### 1. Fluidez Otimizada para 60Hz VSYNC (e Suporte 120Hz)
+- **Motor VSYNC Preciso para 60Hz**: renderização travada diretamente no pulso `Choreographer` de `16.67ms` (zero deriva de timer), curvas rápidas de `175ms`, paginação com snap imediato (`20%`), modelos `@Immutable`, pré-cálculo geométrico do Squircle e pré-upload de ícones na GPU (`prepareToDraw()`).
 - **Cache LRU de Ícones em Memória**: decodificação assíncrona fora da thread principal e atualização instantânea via `LauncherApps.Callback` ao instalar/remover apps.
 - **Preenchimento Inteligente Samsung**: reconhece nativamente apps Samsung One UI (Telefone, Mensagens, Samsung Internet, Galeria, Câmera, Relógio, Calendário e Meus Arquivos) ao configurar o Dock e favoritos iniciais.
 - **Formato Squircle Samsung One UI**: curva superelipse autêntica ($n = 4.2$), além de opções Circular, Quadrado Arredondado, Gota e Original.

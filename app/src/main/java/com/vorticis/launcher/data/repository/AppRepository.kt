@@ -148,11 +148,12 @@ class AppRepository(
                 val componentKey = "${component.packageName}/${component.className}"
                 val cacheKey = "$currentIconPack|$componentKey"
                 val bitmap = iconCache.get(cacheKey) ?: run {
-                    val customFromPack = iconPackManager.resolveCustomIconBitmap(componentKey, 192)
+                    val customFromPack = iconPackManager.resolveCustomIconBitmap(componentKey, 160)
                     val loaded = customFromPack ?: runCatching {
-                        IconPackManager.drawableToBitmap(info.getBadgedIcon(densityDpi), 192)
+                        IconPackManager.drawableToBitmap(info.getBadgedIcon(densityDpi), 160)
                     }.getOrNull()
                     if (loaded != null) {
+                        runCatching { loaded.prepareToDraw() }
                         iconCache.put(cacheKey, loaded)
                     }
                     loaded

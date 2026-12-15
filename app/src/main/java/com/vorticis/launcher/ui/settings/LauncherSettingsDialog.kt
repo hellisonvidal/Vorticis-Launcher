@@ -77,6 +77,7 @@ import com.vorticis.launcher.model.IconPackInfo
 import com.vorticis.launcher.model.IconShapeStyle
 import com.vorticis.launcher.model.LabelLineMode
 import com.vorticis.launcher.model.LauncherPreferences
+import com.vorticis.launcher.model.RefreshRateProfile
 import com.vorticis.launcher.model.SortMode
 import com.vorticis.launcher.system.SamsungSystemHelper
 import kotlin.math.roundToInt
@@ -96,7 +97,9 @@ fun LauncherSettingsDialog(
     onDismiss: () -> Unit,
     onUpdatePreferences: ((LauncherPreferences) -> LauncherPreferences) -> Unit,
     onRequestSetDefaultLauncher: () -> Unit,
-    onOpenVorticisLiveWallpaper: () -> Unit,
+    onRequestAddQuickSettingsTile: () -> Unit,
+    onReopenOnboardingWizard: () -> Unit,
+    onOpenWallpaperGallery: () -> Unit,
     onOpenSystemLiveWallpaperPicker: () -> Unit,
     onOpenStandardWallpaperPicker: () -> Unit,
     onOpenCreateFolder: () -> Unit,
@@ -162,36 +165,45 @@ fun LauncherSettingsDialog(
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Banner Definir Launcher Padrão
-                    if (!isDefaultLauncher) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(Color(0xFF0E4A7B).copy(alpha = 0.55f))
-                                .border(1.dp, Color(0xFF38E8FF).copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                                .padding(16.dp)
+                    // Banner Definir Launcher Padrão & Botão nos Acessos Rápidos Samsung
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xFF1E3A8A).copy(alpha = 0.45f))
+                            .border(1.dp, Color(0xFFF97316).copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Integração Rápida Samsung One UI",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            text = "Adicione o botão \"Config. Vorticis\" na área expansível de Acessos Rápidos da Samsung para abrir estes ajustes de qualquer tela.",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 12.sp
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "Definir como Tela Inicial Padrão",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Ative o Vorticis como app de Início padrão na One UI para usar o botão Home e os gestos de navegação com fluidez total.",
-                                color = Color.White.copy(alpha = 0.85f),
-                                fontSize = 12.5.sp
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Button(
-                                onClick = onRequestSetDefaultLauncher,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38E8FF))
+                            FilledTonalButton(
+                                onClick = onRequestAddQuickSettingsTile,
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Rounded.Home, contentDescription = null, tint = Color(0xFF06101F))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Definir como Padrão", color = Color(0xFF06101F), fontWeight = FontWeight.Bold)
+                                Text("+ Acessos Rápidos", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            if (!isDefaultLauncher) {
+                                Button(
+                                    onClick = onRequestSetDefaultLauncher,
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF97316)),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Definir Padrão", color = Color(0xFF1A0800), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
@@ -489,28 +501,36 @@ fun LauncherSettingsDialog(
                         }
                     }
 
-                    // 4. Papéis de Parede Animados & Desempenho Samsung 120Hz
+                    // 4. Papéis de Parede Animados & Fluidez 60Hz / 120Hz VSYNC
                     SettingsSectionCard(
                         icon = Icons.Rounded.Wallpaper,
-                        title = "Papéis de Parede Animados & Fluidez 120Hz"
+                        title = "Wallpapers Animados & Fluidez 60Hz VSYNC"
                     ) {
+                        Text(
+                            text = "Tema Ativo: ${preferences.activeWallpaperPreset.titlePt}",
+                            color = Color(0xFFF97316),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         if (isLiveWallpaperActive) {
                             Text(
-                                text = "Live Wallpaper ativo: ${activeLiveWallpaperLabel ?: "Em execução"}",
+                                text = "Live Wallpaper do Sistema: ${activeLiveWallpaperLabel ?: "Em execução"}",
                                 color = Color(0xFF34D399),
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontSize = 11.5.sp
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         FilledTonalButton(
-                            onClick = onOpenVorticisLiveWallpaper,
+                            onClick = {
+                                onDismiss()
+                                onOpenWallpaperGallery()
+                            },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Aplicar Vorticis Aurora (Animado 120Hz AMOLED)")
+                            Text("Abrir Galeria de 6 Wallpapers Animados")
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -533,16 +553,49 @@ fun LauncherSettingsDialog(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        SettingsSwitchRow(
-                            title = "Modo Alta Fluidez 120Hz (Samsung ProMotion / LTPO)",
-                            subtitle = "Prioriza a maior taxa de atualização da tela",
-                            checked = preferences.highRefreshRate120Hz,
-                            onCheckedChange = { v ->
-                                onUpdatePreferences { it.copy(highRefreshRate120Hz = v) }
-                            }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Perfil de Fluidez & Taxa de Quadros",
+                            color = Color(0xFFCBD5E1),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        RefreshRateProfile.entries.forEach { profile ->
+                            val selected = preferences.refreshRateProfile == profile
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 3.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (selected) Color(0xFF1D4ED8).copy(alpha = 0.5f)
+                                        else Color(0xFF1E293B)
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (selected) Color(0xFFF97316) else Color.Transparent,
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable {
+                                        onUpdatePreferences {
+                                            it.copy(
+                                                refreshRateProfile = profile,
+                                                highRefreshRate120Hz = profile == RefreshRateProfile.ADAPTIVE_120HZ
+                                            )
+                                        }
+                                    }
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(profile.titlePt, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(profile.subtitlePt, color = Color(0xFF94A3B8), fontSize = 11.sp)
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
                         SettingsSwitchRow(
                             title = "Efeito de Paralaxe ao Deslizar Páginas",
                             checked = preferences.wallpaperParallax,
@@ -791,6 +844,17 @@ fun LauncherSettingsDialog(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Restaurar", fontSize = 12.sp)
                             }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                onDismiss()
+                                onReopenOnboardingWizard()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Reabrir Assistente de Configuração Inicial", fontSize = 12.5.sp)
                         }
                     }
 

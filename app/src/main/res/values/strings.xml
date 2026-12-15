@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">Vorticis Launcher</string>
     <string name="live_wallpaper_author">Vorticis</string>
-    <string name="live_wallpaper_name">Vorticis Aurora (Animado 120Hz)</string>
-    <string name="live_wallpaper_description">Papel de parede animado fluido otimizado para telas AMOLED Samsung com resposta ao toque e paralaxe.</string>
+    <string name="live_wallpaper_name">Vorticis Wallpapers Animados (60Hz/120Hz)</string>
+    <string name="live_wallpaper_description">Coleção de 6 papéis de parede animados sincronizados por VSYNC otimizados para telas Samsung AMOLED.</string>
+    <string name="quick_tile_label">Config. Vorticis</string>
+    <string name="vorticis_widget_label">Vorticis Relógio &amp; Bateria</string>
+    <string name="vorticis_widget_description">Relógio digital, data, nível de bateria e acesso rápido às configurações do Vorticis Launcher.</string>
 </resources>

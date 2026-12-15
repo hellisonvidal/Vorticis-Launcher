@@ -76,9 +76,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Permite abrir diretamente as Configurações pelo Tile do Painel Rápido Samsung -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
         </activity>
 
-        <!-- Papel de Parede Animado Integrado (Vorticis Aurora 120Hz AMOLED) -->
+        <!-- Papel de Parede Animado Integrado (6 Temas VSYNC 60Hz/120Hz AMOLED) -->
         <service
             android:name=".wallpaper.VorticisAuroraWallpaperService"
             android:enabled="true"
@@ -92,5 +97,31 @@
                 android:name="android.service.wallpaper"
                 android:resource="@xml/vorticis_wallpaper" />
         </service>
+
+        <!-- Botão de Configuração da Launcher nos Acessos Rápidos (Quick Panel) da Samsung -->
+        <service
+            android:name=".system.VorticisSettingsTileService"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_quick_tile_vorticis"
+            android:label="@string/quick_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.TileService" />
+            </intent-filter>
+        </service>
+
+        <!-- Widget Nativo Vorticis Relógio & Bateria exportado para o Android -->
+        <receiver
+            android:name=".widget.VorticisClockWidgetProvider"
+            android:exported="true"
+            android:label="@string/vorticis_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/vorticis_clock_widget_info" />
+        </receiver>
     </application>
 </manifest>

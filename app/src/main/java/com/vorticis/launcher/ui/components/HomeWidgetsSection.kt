@@ -303,15 +303,20 @@ fun PinnedWidgetsColumn(
 }
 
 /**
- * Seletor de Widgets instalados no aparelho.
+ * Central de Widgets com 2 abas:
+ * 1) Widgets Integrados Vorticis (ativação imediata com 1 toque dentro do app)
+ * 2) Widgets do Sistema Android / Samsung
  */
 @Composable
 fun WidgetPickerDialog(
     appWidgetManager: AppWidgetManager,
+    enabledBuiltInWidgets: List<com.vorticis.launcher.model.BuiltInWidgetType>,
+    onToggleBuiltInWidget: (com.vorticis.launcher.model.BuiltInWidgetType, Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSelectProvider: (AppWidgetProviderInfo) -> Unit
 ) {
     val context = LocalContext.current
+    var selectedTab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val providers = remember {
         runCatching { appWidgetManager.installedProviders }
             .getOrDefault(emptyList())
@@ -324,7 +329,7 @@ fun WidgetPickerDialog(
             color = Color(0xFF0F172A),
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 540.dp)
+                .heightIn(max = 580.dp)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(
@@ -332,7 +337,7 @@ fun WidgetPickerDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Adicionar Widget",
+                        text = "Central de Widgets",
                         style = MaterialTheme.typography.titleLarge.copy(
                             color = Color.White,
                             fontWeight = FontWeight.Bold
@@ -346,55 +351,133 @@ fun WidgetPickerDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                if (providers.isEmpty()) {
-                    Text(
-                        text = "Nenhum widget encontrado no sistema.",
-                        color = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(vertical = 24.dp)
-                    )
-                } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF1E293B))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("Widgets Vorticis", "Widgets Android").forEachIndexed { idx, title ->
+                        val active = selectedTab == idx
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (active) Color(0xFF1D4ED8) else Color.Transparent
+                                )
+                                .clickable { selectedTab = idx }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = title,
+                                color = Color.White,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 12.5.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (selectedTab == 0) {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(providers) { provider ->
-                            val label = remember(provider) {
-                                provider.loadLabel(context.packageManager)
-                                    ?: provider.provider.shortClassName
-                            }
+                        items(com.vorticis.launcher.model.BuiltInWidgetType.entries) { wType ->
+                            val isEnabled = enabledBuiltInWidgets.contains(wType)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(Color(0xFF1E293B))
-                                    .clickable {
-                                        onDismiss()
-                                        onSelectProvider(provider)
-                                    }
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isEnabled) Color(0xFFF97316) else Color.Transparent,
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .clickable { onToggleBuiltInWidget(wType, !isEnabled) }
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Apps,
-                                    contentDescription = null,
-                                    tint = Color(0xFF38E8FF),
-                                    modifier = Modifier.size(26.dp)
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = label,
+                                        text = wType.titlePt,
                                         color = Color.White,
                                         fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        fontSize = 13.5.sp
                                     )
                                     Text(
-                                        text = provider.provider.packageName,
+                                        text = wType.subtitlePt,
                                         color = Color(0xFF94A3B8),
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        fontSize = 11.5.sp
                                     )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                androidx.compose.material3.Switch(
+                                    checked = isEnabled,
+                                    onCheckedChange = { checked ->
+                                        onToggleBuiltInWidget(wType, checked)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    if (providers.isEmpty()) {
+                        Text(
+                            text = "Nenhum widget externo encontrado no sistema.",
+                            color = Color.White.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(vertical = 24.dp)
+                        )
+                    } else {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(providers) { provider ->
+                                val label = remember(provider) {
+                                    provider.loadLabel(context.packageManager)
+                                        ?: provider.provider.shortClassName
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(Color(0xFF1E293B))
+                                        .clickable {
+                                            onDismiss()
+                                            onSelectProvider(provider)
+                                        }
+                                        .padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Apps,
+                                        contentDescription = null,
+                                        tint = Color(0xFF3B82F6),
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = label,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = provider.provider.packageName,
+                                            color = Color(0xFF94A3B8),
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
