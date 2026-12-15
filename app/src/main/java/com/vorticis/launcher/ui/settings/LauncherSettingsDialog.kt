@@ -79,7 +79,6 @@ import com.vorticis.launcher.model.LabelLineMode
 import com.vorticis.launcher.model.LauncherPreferences
 import com.vorticis.launcher.model.SortMode
 import com.vorticis.launcher.system.SamsungSystemHelper
-import com.vorticis.launcher.system.VorticisAccessibilityService
 import kotlin.math.roundToInt
 
 /**
@@ -106,8 +105,7 @@ fun LauncherSettingsDialog(
     onUnhideApp: (AppItem) -> Unit,
     onLaunchHiddenApp: (AppItem) -> Unit,
     onExportBackupClick: () -> Unit,
-    onImportBackupClick: () -> Unit,
-    onOpenAccessibilitySettings: () -> Unit
+    onImportBackupClick: () -> Unit
 ) {
     val context = LocalContext.current
     val deviceSummary = remember { SamsungSystemHelper.getDeviceSummary(context) }
@@ -703,20 +701,17 @@ fun LauncherSettingsDialog(
                             }
                         )
 
-                        val needsAccessibility = preferences.doubleTapAction == GestureAction.LOCK_SCREEN ||
+                        val usesAmoledSleep = preferences.doubleTapAction == GestureAction.LOCK_SCREEN ||
                             preferences.swipeUpAction == GestureAction.LOCK_SCREEN ||
                             preferences.swipeDownAction == GestureAction.LOCK_SCREEN
 
-                        if (needsAccessibility && !VorticisAccessibilityService.isRunning) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            OutlinedButton(
-                                onClick = onOpenAccessibilitySettings,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Rounded.Speed, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Ativar Acessibilidade para Bloqueio de Tela")
-                            }
+                        if (usesAmoledSleep) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Modo Descanso AMOLED: apaga 100% dos pixels e reduz o brilho ao mínimo instantaneamente sem exigir permissões restritas (toque duas vezes para despertar).",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.5.sp
+                            )
                         }
                     }
 

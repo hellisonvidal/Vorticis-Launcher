@@ -108,7 +108,7 @@ enum class GestureAction(val titlePt: String) {
     QUICK_SEARCH("Busca Rápida Universal"),
     EXPAND_NOTIFICATIONS("Expandir Painel de Notificações"),
     EXPAND_QUICK_SETTINGS("Abrir Configurações Rápidas"),
-    LOCK_SCREEN("Bloquear Tela (Requer Acessibilidade)"),
+    LOCK_SCREEN("Apagar Tela (Descanso AMOLED)"),
     OPEN_LAUNCHER_SETTINGS("Configurações do Vorticis"),
     OPEN_WALLPAPER_PICKER("Papéis de Parede & Animados"),
     NONE("Nenhuma Ação")

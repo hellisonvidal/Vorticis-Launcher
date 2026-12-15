@@ -77,8 +77,9 @@ import com.vorticis.launcher.model.FolderItem
 import com.vorticis.launcher.model.GestureAction
 import com.vorticis.launcher.model.LauncherSorter
 import com.vorticis.launcher.model.SortMode
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import com.vorticis.launcher.system.SamsungSystemHelper
-import com.vorticis.launcher.system.VorticisAccessibilityService
 import com.vorticis.launcher.ui.LauncherViewModel
 import com.vorticis.launcher.ui.components.AppActionBottomSheet
 import com.vorticis.launcher.ui.components.AppDrawerOverlay
@@ -171,6 +172,14 @@ class LauncherActivity : ComponentActivity() {
                 var isHomeContextSheetOpen by remember { mutableStateOf(false) }
                 var isWidgetPickerOpen by remember { mutableStateOf(false) }
                 var widgetEditMode by remember { mutableStateOf(false) }
+                var isAmoledSleepActive by remember { mutableStateOf(false) }
+
+                LaunchedEffect(isAmoledSleepActive) {
+                    SamsungSystemHelper.setAmoledSleepOverlay(
+                        activity = this@LauncherActivity,
+                        active = isAmoledSleepActive
+                    )
+                }
 
                 var selectedAppForAction by remember { mutableStateOf<AppItem?>(null) }
                 var openFolderId by remember { mutableStateOf<Long?>(null) }
@@ -200,15 +209,7 @@ class LauncherActivity : ComponentActivity() {
                             SamsungSystemHelper.expandQuickSettingsPanel(this@LauncherActivity)
                         }
                         GestureAction.LOCK_SCREEN -> {
-                            val locked = VorticisAccessibilityService.instance?.lockScreen() == true
-                            if (!locked) {
-                                Toast.makeText(
-                                    this@LauncherActivity,
-                                    "Ative \"Gestos do Vorticis\" em Acessibilidade para bloquear a tela com duplo toque.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                                SamsungSystemHelper.openAccessibilitySettings(this@LauncherActivity)
-                            }
+                            isAmoledSleepActive = true
                         }
                         GestureAction.OPEN_LAUNCHER_SETTINGS -> isSettingsOpen = true
                         GestureAction.OPEN_WALLPAPER_PICKER -> {
@@ -522,10 +523,22 @@ class LauncherActivity : ComponentActivity() {
                         },
                         onImportBackupClick = {
                             importBackupLauncher.launch(arrayOf("application/json", "*/*"))
-                        },
-                        onOpenAccessibilitySettings = {
-                            SamsungSystemHelper.openAccessibilitySettings(this@LauncherActivity)
                         }
+                    )
+                }
+
+                // Sobreposição Descanso AMOLED 100% Preto Puro (#000000) — desperta com toque duplo
+                if (isAmoledSleepActive) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black)
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onDoubleTap = { isAmoledSleepActive = false },
+                                    onLongPress = { isAmoledSleepActive = false }
+                                )
+                            }
                     )
                 }
             }

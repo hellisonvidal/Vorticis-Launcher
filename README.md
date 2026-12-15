@@ -70,8 +70,17 @@ Pré-requisitos: **JDK 17+** (ou JDK 21) e **Android SDK (API 35)**.
 O APK compilado estará disponível em:
 `app/build/outputs/apk/debug/app-debug.apk`
 
-### Instalação no Samsung Galaxy via ADB
+### Instalação no Samsung Galaxy (One UI 6 / 7 / 8 — Brasil)
+
+1. **Se o Bloqueador Automático da Samsung estiver ativo** (*"Bloqueado pelo Bloqueador automático"*):
+   - Abra **Configurações → Segurança e privacidade → Bloqueador automático** e desative-o temporariamente apenas durante a instalação (você pode reativá-lo logo após instalar — o Vorticis continuará funcionando normalmente).
+2. **Permissão do navegador / Meus Arquivos**:
+   - Caso solicitado, permita *"Instalar apps desconhecidos"* para o navegador ou app **Meus Arquivos** da Samsung.
+3. **Aviso padrão do Google Play Protect**:
+   - Na versão **v1.0.1+**, o APK não utiliza `BIND_ACCESSIBILITY_SERVICE`, evitando o bloqueio rígido da Proteção contra Fraudes no Brasil. Caso apareça o aviso comum de novo desenvolvedor do Play Protect, toque em **Mais detalhes → Instalar assim mesmo**.
+4. Após abrir o **Vorticis Launcher**, toque em **"Definir como Padrão"** (ou vá em *Configurações da One UI → Aplicativos → Escolher aplicativos padrão → App de Início → Vorticis Launcher*).
+
+### Instalação via ADB (Opcional)
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
-Após abrir o **Vorticis Launcher**, toque no banner **"Definir como Padrão"** (ou vá em *Configurações da One UI → Aplicativos → Escolher aplicativos padrão → App de Início → Vorticis Launcher*).

@@ -38,6 +38,9 @@
         <intent>
             <action android:name="com.teslacoilsw.launcher.THEME" />
         </intent>
+        <intent>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent>
     </queries>
 
     <application
@@ -88,21 +91,6 @@
             <meta-data
                 android:name="android.service.wallpaper"
                 android:resource="@xml/vorticis_wallpaper" />
-        </service>
-
-        <!-- Serviço de Acessibilidade opcional para gestos estilo Nova (Duplo toque para bloquear tela) -->
-        <service
-            android:name=".system.VorticisAccessibilityService"
-            android:enabled="true"
-            android:exported="false"
-            android:label="@string/accessibility_service_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
         </service>
     </application>
 </manifest>

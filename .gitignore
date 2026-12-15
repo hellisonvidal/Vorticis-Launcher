@@ -30,6 +30,7 @@ local.properties
 captures/
 *.jks
 *.keystore
+!app/keystore/vorticis-release.jks
 
 # OS files
 .DS_Store

@@ -4,6 +4,4 @@
     <string name="live_wallpaper_author">Vorticis</string>
     <string name="live_wallpaper_name">Vorticis Aurora (Animado 120Hz)</string>
     <string name="live_wallpaper_description">Papel de parede animado fluido otimizado para telas AMOLED Samsung com resposta ao toque e paralaxe.</string>
-    <string name="accessibility_service_label">Gestos do Vorticis Launcher</string>
-    <string name="accessibility_service_description">Permite executar gestos estilo Nova Launcher na tela inicial, como duplo toque para bloquear a tela e abrir o painel rápido sem alcançar o topo do aparelho.</string>
 </resources>
